@@ -10,6 +10,14 @@ const aliasPaths = Object.entries(tsconfig.compilerOptions.paths).map(([find, [r
 	return { find, replacement: path.resolve(replacement) };
 });
 
+//quick fix for tauri migration
+//redirect old api path to plugin-fs
+const quickAlias = { find: '@tauri-apps/api/fs', replacement: "@tauri-apps/plugin-fs"};
+
+const extraAliases = [
+	quickAlias,
+];
+
 export default defineConfig(({ command, mode }) => {
 	return {
 		plugins: [sveltekit()],
@@ -20,8 +28,8 @@ export default defineConfig(({ command, mode }) => {
 					: []
 		},
 
-		resolve: {
-			alias: aliasPaths
-		}
+    resolve: {
+      alias: [...aliasPaths, ...extraAliases]
+    }
 	};
 });
