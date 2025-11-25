@@ -17,9 +17,10 @@ OpenTG is built with **SvelteKit** for the web front-end and **Tauri** for the d
 - **Code editor:** Any editor with support for TypeScript & Rust.
 - **Bun:** runtime & package manager. Install from https://bun.sh.
 - **Rust & Cargo:** required for Tauri. Install via `rustup` (https://rust-lang.org).
+- Requirements for platform specific installers / bundles can be found in tauri [`docs`] (https://v2.tauri.app/distribute/) 
 
 ### Linux specific system packages
-Depending on your distribution you will need the WebKitGTK development packages and AppImage tooling for packaging.
+Depending on your distribution you will need the WebKitGTK development packages, 
 
 ### Cross compiling
 If you want to build a windows .exe from linux you will need the MingGW cross toolchain and the rust windows target:
@@ -40,12 +41,11 @@ Clone the repository and install JS dependencies with Bun:
 ```bash
 bun install
 ```
-This installs dependencies used by the web app adn the Tauri desktop. Rust/cargo dependencies are fetched during the Tauri build.
+This installs dependencies used by the web app and the Tauri desktop. Rust/cargo dependencies are fetched during the Tauri build.
 
 
 ## 🚀 Running the Project
 
-Start the Web Version
 Run the local development server:
 
 ```bash
@@ -93,7 +93,9 @@ project-root/
 
 Tauri performs two steps:
    - builds the frontend static assets
-   - compiles/bundles the rust/tauri ap
+   - compiles/bundles the rust/tauri app
+
+You can set what platforms you would like to target for bundling for in `src-tauri/tauri.conf.json` (Default: deb + rpm)
 
 ### Web Build
 
@@ -106,27 +108,22 @@ Package web for itch.io
 bun run bundle:web
 ```
 
-### Linux Build (Default: deb + AppImage)
+### Linux Build
 
 ```bash
 bun run tauri:build:linux
 ```
 
 **Output locations:**
-.deb package:
+deb package:
 ```
 src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/
 ```
 
-AppImage:
+rpm:
 ```
-src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/
+src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/rpm/
 ```
-
-The AppImage probably won't bundle right now. 
-The .deb build should work fine.
-
-AppImage bundling requires a linux environment. If you're on windows, you could try using WSL or a linux VM
 
 ### Windows Build
 
