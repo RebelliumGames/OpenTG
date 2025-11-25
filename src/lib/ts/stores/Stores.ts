@@ -484,7 +484,7 @@ settings.subscribe((value) => {
 export const STARTING_DATE = new Date(1978, 4, 1);
 
 export const speed = (function () {
-	const currentStore = writable<number>(1); //default speed (1x)
+	const currentStore = writable<number>(0); //default speed (paused)
 	const { subscribe, set, update } = currentStore;
 	let previousState: number | undefined = undefined;
 
