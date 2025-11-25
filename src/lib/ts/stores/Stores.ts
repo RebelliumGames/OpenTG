@@ -484,8 +484,8 @@ settings.subscribe((value) => {
 export const STARTING_DATE = new Date(1978, 4, 1);
 
 export const speed = (function () {
-	const currentStore = writable(0);
-	const { subscribe, set } = currentStore;
+	const currentStore = writable<number>(1); //default speed (1x)
+	const { subscribe, set, update } = currentStore;
 	let previousState: number | undefined = undefined;
 
 	return {
@@ -502,10 +502,16 @@ export const speed = (function () {
 			set(0);
 		},
 		play: () => set(1),
-		fastForward: () => set(2),
+		fastForward: (mult: number = 4) => set(mult),
+		setMultplier: (mult: number) => set(mult),
+		increase: () => {
+      		update((v) => (v === 0 ? 1 : Math.min(v * 2, 100000)));
+    	},
+    	decrease: () => {
+      		update((v) => (v <= 1 ? 0 : Math.max(Math.floor(v / 2), 1)));
+    	},
 		isPaused: () => get(currentStore) === 0,
-		isPlay: () => get(currentStore) === 1,
-		isFastForward: () => get(currentStore) === 2
+		getMultiplier: () => get(currentStore)
 	};
 })();
 export const time = (function () {
@@ -532,10 +538,15 @@ export const time = (function () {
 		}
 	}
 
-	function dateAddOneMinute(date: Date) {
-		return date.setMinutes(date.getMinutes() + 1);
+	function addMinutes(date: Date, minutes: number) {
+		return new Date(date.getTime() + minutes * 60_000);
 	}
 	
+	function addHours(date: Date, hours: number){
+		return new Date(date.getTime() + hours * 3_600_000);
+	}
+
+	/*
 	function dateAddOneHour(date: Date, multiplier: number = 1) {
 		return date.setHours(date.getHours() + multiplier);
 	}
@@ -543,6 +554,7 @@ export const time = (function () {
 	function dateAddOneDay(date: Date, multiplier: number = 1) {
 		return date.setDate(date.getDate() + multiplier);
 	}
+	*/
 
 	function hourlyTick(steppingDate: Date, oldSteppingDate: Date) {
 
@@ -554,42 +566,39 @@ export const time = (function () {
 		registery.forEach((register) => {
 			const isHourly = register.type === 'hourly' && hourChange;
 			const isDaily = register.type === 'daily' && dayChange;
-			// getDay() value 0 representes sunday
+			// weekly: when day of week is Sunday (0) and the day changed
 			const isWeek = register.type === 'weekly' && steppingDate.getDay() === 0 && dayChange;
 
 			const isMonthly = register.type === 'monthly' && monthChange;
 			const isYearly = register.type === 'yearly' && yearChange;
 
 			if (isHourly || isDaily || isWeek || isMonthly || isYearly) {
-				register.callback(steppingDate);
+				try{
+					register.callback(steppingDate);
+				}
+				catch (ex){
+					console.error('Register callback error: ', ex);
+				}
 			}
 		});
 	}
 
-	function tick(ticks: number, isNormalPlayingSpeed: boolean) {
+	//Advance the game by 'hoursToAdd' hours
+	//Will set the new time and itarate hour by hour to fire hourly/daily etc. callbacks
+	function tick(hoursToAdd: number) {
+		if(!hoursToAdd || hoursToAdd === 0) return;
 
 		const oldGameTime = new Date(get(time).getTime());
+		const newGameTime = addHours(oldGameTime, hoursToAdd);
+		set(newGameTime);
 
-		if (isNormalPlayingSpeed) {
-			time.set(new Date(dateAddOneHour(get(time), ticks)));
-		} else {
-			time.set(new Date(dateAddOneDay(get(time), ticks)));
-		}
-
-		const currentGameDate = get(time);
-		
+		//Step hour by hour so callbacks still get triggerd correctly
 		let steppingDateClone = new Date(oldGameTime.getTime());
-
-		while (steppingDateClone < currentGameDate) {
+		while(steppingDateClone < newGameTime){
 			const oldSteppingDate = new Date(steppingDateClone.getTime());
-			const oldSteppingDateClone = new Date(oldSteppingDate.getTime());
-			steppingDateClone = new Date(
-				isNormalPlayingSpeed ? dateAddOneMinute(oldSteppingDateClone) : dateAddOneHour(oldSteppingDateClone)
-			);
-
-			hourlyTick(steppingDateClone, oldSteppingDate)
-		}		
-
+			steppingDateClone = addHours(oldSteppingDate, 1);
+			hourlyTick(steppingDateClone, oldSteppingDate);
+		}
 	}
 
 	function resetRegistery() {
@@ -614,7 +623,7 @@ export const time = (function () {
 			const timeDiff = nextTime.getTime() - previousTime.getTime()
 			const hourDiff = timeDiff / 1000 / 60 / 60;
 			const ticks = Math.round(hourDiff);
-			tick(ticks, true);
+			tick(ticks);
 		}
 	};
 })();
@@ -633,7 +642,7 @@ export const isSoundAllowed = writable(false);
 function animationInterval(
 	ms: number,
 	signal: AbortSignal,
-	callback: (deltaTime: number) => void
+	callback: (deltaTimeMs: number) => void
 ) {
 	const start: number = document.timeline
 		? <number>document.timeline.currentTime
@@ -659,26 +668,45 @@ function animationInterval(
 
 	scheduleFrame(start);
 }
-
+//subscribe to speed changes and drive time.tick accordingly
 let controller = new AbortController();
 
 speed.subscribe(() => {
+	//stop existing loop if any
+	if(controller) controller.abort();
+
+	//if paused, nothing to run
 	if (speed.isPaused()) {
-		controller.abort();
-	} else {
-		controller.abort();
 		controller = new AbortController();
-
-		animationInterval(1000, controller.signal, (deltaTime: number) => {
-			const ticks = Math.round(deltaTime / 1000);
-
-			if (ticks > 1) {
-				console.log('animationInterval is being Throttled');
-			}
-
-			const isNormalPlayingSpeed = speed.isPlay();
-
-			time.tick(ticks, isNormalPlayingSpeed);
-		});
+		return;
 	}
+
+	//start new controller/loop
+	controller = new AbortController();
+
+	//how often the loop runs (ms), lower should be smoother / more responsive
+	const intervalMs = 250;
+
+	animationInterval(intervalMs, controller.signal, (deltaTimeMs: number) => {
+		//elapsed real seconds this frame
+		const elapsedSeconds = Math.max(1, Math.round(deltaTimeMs / 1000))
+
+		//current multiplier (eg. 1, 8, 16)
+		const multiplier = speed.getMultiplier() || 1;
+
+		//compute in-game hours to add this frame
+		let hoursToAdd = Math.round(elapsedSeconds * multiplier);
+
+		//safety cap
+		//don't advance more than N hours in a single loop tick
+		//to prevent freezing if the multiplier is huge
+		//one week max per frame seems like a reasonable max
+		const MAX_HOURS_PER_FRAME = 24 * 7;
+		if (hoursToAdd > MAX_HOURS_PER_FRAME) {
+			hoursToAdd = MAX_HOURS_PER_FRAME;
+			console.warn('time tick capped to avoid freezing, consider lowering speed multiplier');
+		}
+		
+		time.tick(hoursToAdd);
+	  });
 });
