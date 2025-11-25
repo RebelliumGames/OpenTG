@@ -17,7 +17,7 @@ OpenTG is built with **SvelteKit** for the web front-end and **Tauri** for the d
 - **Code editor:** Any editor with support for TypeScript & Rust.
 - **Bun:** runtime & package manager. Install from https://bun.sh.
 - **Rust & Cargo:** required for Tauri. Install via `rustup` (https://rust-lang.org).
-- Requirements for platform specific installers / bundles can be found in tauri [`docs`] (https://v2.tauri.app/distribute/) 
+- Requirements for platform specific installers / bundles can be found in tauri [`docs`](https://v2.tauri.app/distribute/) 
 
 ### Linux specific system packages
 Depending on your distribution you will need the WebKitGTK development packages, 
