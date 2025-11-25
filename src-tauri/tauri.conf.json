@@ -12,7 +12,7 @@
     "copyright": "",
     "targets": [
       "deb",
-      "appimage"
+      "rpm"
     ],
     "externalBin": [],
     "icon": [
