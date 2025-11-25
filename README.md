@@ -115,6 +115,7 @@ bun run tauri:build:linux
 ```
 
 **Output locations:**
+
 deb package:
 ```
 src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/
