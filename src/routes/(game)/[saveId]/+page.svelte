@@ -242,40 +242,70 @@
 
 		<nav>
 			<slot name="pre" />
-
+			<!---------- Time controls ---------->
 			<div class="timecontrol">
-				<button class:selected-yellow={$speed === 0} on:click={() => speed.pause()}>
+				<!--pause-->
+				<button class:selected-yellow={$speed === 0} on:click={() => speed.pause()} title="Pause">
 					<Icon src={import("$assets/icons/icon_pause.svg?raw")} />
 				</button>
-				<button class:selected={$speed === 1} on:click={() => speed.play()}>
+
+				<!--1x speed-->
+				<button class:selected={$speed === 1} on:click={() => speed.set(1)} title="1x (normal)">
 					<Icon src={import("$assets/icons/icon_play.svg?raw")} />
 				</button>
-				<button class:selected={$speed === 2} on:click={() => speed.fastForward()}>
+
+				<!--2x speed-->
+				<button class:selected={$speed === 2} on:click={() => speed.set(2)} title="2x speed">
 					<Icon src={import("$assets/icons/icon_play2x.svg?raw")} />
 				</button>
+
+				<!--8x speed-->
+				<button class:selected={$speed === 8} on:click={() => speed.set(8)} title="4x speed">
+					<!--Don't have an icon for this, so I'm just gonna use text-->
+					<p><b>x8</b></p>
+				</button>
+
+				<!--16x speed-->
+				<button class:selected={$speed === 16} on:click={() => speed.set(16)} title="8x speed">
+					<!--Don't have an icon for this, so I'm just gonna use text-->
+					<p><b>x16</b></p>
+				</button>
+
 			</div>
 
+			<!--There's *got* to be a more user friendly way of doing this-->
 			<div class="timecontrol-small">
-				{#if $speed === 1}
-					<button class:selected={true} on:click={() => speed.fastForward()}>
+				{#if $speed === 0}
+					<!-- paused: tap to go to 1x -->
+					<button class:selected={true} on:click={() => speed.set(1)} title="Resume (1×)">
+						<Icon src={import("$assets/icons/icon_pause.svg?raw")} />
+					</button>
+				{:else if $speed === 1}
+					<!-- 1x: tap to switch to 2x -->
+					<button class:selected={true} on:click={() => speed.set(2)} title="2×">
 						<Icon src={import("$assets/icons/icon_play.svg?raw")} />
 					</button>
 				{:else if $speed === 2}
-					<button class:selected={true} on:click={() => speed.pause()}>
+					<!-- 2x: tap to switch to 8x -->
+					<button class:selected={true} on:click={() => speed.set(8)} title="4×">
 						<Icon src={import("$assets/icons/icon_play2x.svg?raw")} />
 					</button>
+				{:else if $speed === 8}
+					<!-- 8x: tap to switch to 16x -->
+					<button class:selected={true} on:click={() => speed.set(16)} title="8×">
+						<p><b>x4</b></p>
+					</button>
 				{:else}
-					<button class:selected-yellow={true} on:click={() => speed.play()}>
-						<Icon src={import("$assets/icons/icon_pause.svg?raw")} />
+					<!-- 16x or others: tap to pause -->
+					<button class:selected-yellow={true} on:click={() => speed.pause()} title="Pause">
+						<p><b>x8</b></p>
 					</button>
 				{/if}
 			</div>
 
 			<button class:time disabled>
-				{#if $speed === 1}
+				{#if $speed === 0}
 					{timeFormatter.format($time)}
-				{:else if $speed === 2}
-					{timeFormatter2x.format($time)}
 				{:else}
 					{timeFormatter.format($time)}
 				{/if}
